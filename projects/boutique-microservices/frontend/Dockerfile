@@ -1,4 +1,4 @@
-# Frontend Dockerfile
+# Frontend Dockerfile (Next.js)
 FROM node:20-alpine
 
 WORKDIR /app
@@ -10,13 +10,9 @@ RUN npm install --production=false
 # Copy source code
 COPY . .
 
-# Build the app
+# Build the Next.js app
 RUN npm run build
-
-# Install serve globally
-RUN npm install -g serve
 
 EXPOSE 3000
 
-# Use serve to host the static files
-CMD ["serve", "-s", "build", "-l", "3000", "--single"]
+CMD ["npm", "start"]

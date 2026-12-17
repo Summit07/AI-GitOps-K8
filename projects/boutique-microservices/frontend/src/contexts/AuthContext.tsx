@@ -1,3 +1,5 @@
+'use client';
+
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { User } from '../types';
 import { authService } from '../services/authService';
@@ -11,7 +13,7 @@ interface AuthState {
 
 type AuthAction =
   | { type: 'LOGIN_START' }
-  | { type: 'LOGIN_SUCCESS'; payload: User }
+  | { type: 'LOGIN_SUCCESS'; payload: User | null }
   | { type: 'LOGIN_FAILURE'; payload: string }
   | { type: 'LOGOUT' }
   | { type: 'CLEAR_ERROR' };
@@ -28,9 +30,20 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
     case 'LOGIN_START':
       return { ...state, loading: true, error: null };
     case 'LOGIN_SUCCESS':
-      return { ...state, user: action.payload, isAuthenticated: true, loading: false };
+      return {
+        ...state,
+        user: action.payload,
+        isAuthenticated: Boolean(action.payload),
+        loading: false,
+      };
     case 'LOGIN_FAILURE':
-      return { ...state, user: null, isAuthenticated: false, loading: false, error: action.payload };
+      return {
+        ...state,
+        user: null,
+        isAuthenticated: false,
+        loading: false,
+        error: action.payload,
+      };
     case 'LOGOUT':
       return { ...state, user: null, isAuthenticated: false, loading: false };
     case 'CLEAR_ERROR':
@@ -41,14 +54,16 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
 };
 
 interface AuthContextType extends AuthState {
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
   useEffect(() => {
@@ -58,28 +73,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const user = await authService.getCurrentUser();
           dispatch({ type: 'LOGIN_SUCCESS', payload: user });
-        } catch (error) {
+        } catch {
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
           dispatch({ type: 'LOGIN_FAILURE', payload: 'Session expired' });
         }
       } else {
-        dispatch({ type: 'LOGIN_SUCCESS', payload: null as any });
+        dispatch({ type: 'LOGIN_SUCCESS', payload: null });
       }
     };
 
     initAuth();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<boolean> => {
     try {
       dispatch({ type: 'LOGIN_START' });
       const response = await authService.login({ email, password });
       localStorage.setItem('accessToken', response.token);
       localStorage.setItem('refreshToken', response.refreshToken);
       dispatch({ type: 'LOGIN_SUCCESS', payload: response.user });
+      return true;
     } catch (error: any) {
-      dispatch({ type: 'LOGIN_FAILURE', payload: error.response?.data?.message || 'Login failed' });
+      dispatch({
+        type: 'LOGIN_FAILURE',
+        payload: error.response?.data?.message || 'Login failed',
+      });
+      return false;
     }
   };
 

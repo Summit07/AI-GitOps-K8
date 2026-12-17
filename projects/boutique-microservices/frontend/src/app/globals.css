@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 dark:bg-[#09090f] dark:text-slate-100 antialiased transition-colors duration-300;
+  }
+}
+
+@layer utilities {
+  .text-gradient-luxury {
+    @apply bg-gradient-to-r from-amber-500 via-rose-500 to-violet-600 dark:from-amber-300 dark:via-rose-400 dark:to-violet-400 bg-clip-text text-transparent;
+  }
+
+  .bg-gradient-luxury-btn {
+    @apply bg-gradient-to-r from-amber-500 via-rose-500 to-violet-600 hover:from-amber-400 hover:via-rose-400 hover:to-violet-500 text-white shadow-lg shadow-rose-500/20 dark:shadow-violet-500/20 transition-all duration-300;
+  }
+
+  .glass-panel {
+    @apply bg-white/75 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/70 dark:border-white/10;
+  }
+}

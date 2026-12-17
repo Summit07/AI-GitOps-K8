@@ -1,7 +1,9 @@
+'use client';
+
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
 import { Product } from '../types';
 
-interface CartItem extends Product {
+export interface CartItem extends Product {
   quantity: number;
 }
 
@@ -23,13 +25,25 @@ const initialState: CartState = {
   itemCount: 0,
 };
 
+const calculateTotal = (items: CartItem[]): number =>
+  items.reduce((total, item) => {
+    const price =
+      typeof item.price === 'string' ? parseFloat(item.price) : item.price;
+    return total + price * item.quantity;
+  }, 0);
+
+const calculateItemCount = (items: CartItem[]): number =>
+  items.reduce((count, item) => count + item.quantity, 0);
+
 const cartReducer = (state: CartState, action: CartAction): CartState => {
   switch (action.type) {
     case 'ADD_ITEM': {
-      const existingItem = state.items.find(item => item.id === action.payload.id);
-      
+      const existingItem = state.items.find(
+        (item) => item.id === action.payload.id
+      );
+
       if (existingItem) {
-        const updatedItems = state.items.map(item =>
+        const updatedItems = state.items.map((item) =>
           item.id === action.payload.id
             ? { ...item, quantity: item.quantity + 1 }
             : item
@@ -41,7 +55,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
           itemCount: calculateItemCount(updatedItems),
         };
       }
-      
+
       const newItems = [...state.items, { ...action.payload, quantity: 1 }];
       return {
         ...state,
@@ -50,9 +64,11 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         itemCount: calculateItemCount(newItems),
       };
     }
-    
+
     case 'REMOVE_ITEM': {
-      const newItems = state.items.filter(item => item.id !== action.payload);
+      const newItems = state.items.filter(
+        (item) => item.id !== action.payload
+      );
       return {
         ...state,
         items: newItems,
@@ -60,12 +76,12 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         itemCount: calculateItemCount(newItems),
       };
     }
-    
+
     case 'UPDATE_QUANTITY': {
       const { id, quantity } = action.payload;
-      
+
       if (quantity === 0) {
-        const newItems = state.items.filter(item => item.id !== id);
+        const newItems = state.items.filter((item) => item.id !== id);
         return {
           ...state,
           items: newItems,
@@ -73,11 +89,11 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
           itemCount: calculateItemCount(newItems),
         };
       }
-      
-      const newItems = state.items.map(item =>
+
+      const newItems = state.items.map((item) =>
         item.id === id ? { ...item, quantity } : item
       );
-      
+
       return {
         ...state,
         items: newItems,
@@ -85,23 +101,14 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         itemCount: calculateItemCount(newItems),
       };
     }
-    
+
     case 'CLEAR_CART':
       return initialState;
-    
+
     default:
       return state;
   }
 };
-
-const calculateTotal = (items: CartItem[]): number =>
-  items.reduce((total, item) => {
-    const price = typeof item.price === 'string' ? parseFloat(item.price) : item.price;
-    return total + (price * item.quantity);
-  }, 0);
-
-const calculateItemCount = (items: CartItem[]): number =>
-  items.reduce((count, item) => count + item.quantity, 0);
 
 interface CartContextType extends CartState {
   addItem: (product: Product) => void;
@@ -112,7 +119,9 @@ interface CartContextType extends CartState {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const CartProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
   const [state, dispatch] = useReducer(cartReducer, initialState);
 
   const addItem = (product: Product) => {

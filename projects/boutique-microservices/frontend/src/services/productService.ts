@@ -1,113 +1,71 @@
 import apiClient from './api';
 import { Product } from '../types';
 
-// Helper function to get proper image URL
-const getImageUrl = (product: any): string => {
-  // Backend is now handling image mapping, so just return the image_url as-is
-  if (product.image_url) {
+const getImageUrl = (product: Record<string, unknown>): string => {
+  if (typeof product.image_url === 'string' && product.image_url) {
     return product.image_url;
   }
-  
-  // Default fallback
+  if (typeof product.imageUrl === 'string' && product.imageUrl) {
+    return product.imageUrl;
+  }
   return '/product-images/placeholder.jpg';
 };
 
+const mapProduct = (product: Record<string, any>): Product => ({
+  id: product.id,
+  name: product.name,
+  description: product.description,
+  price: parseFloat(product.price),
+  originalPrice: product.compare_price
+    ? parseFloat(product.compare_price)
+    : product.originalPrice
+      ? parseFloat(product.originalPrice)
+      : undefined,
+  imageUrl: getImageUrl(product),
+  category: product.category || product.category_id || 'luxury',
+  brand: product.brand,
+  inventory: product.inventory_quantity ?? product.inventory ?? 0,
+  inventory_quantity: product.inventory_quantity,
+  rating: product.rating || 4.5,
+  reviewCount: product.reviewCount || 24,
+  isNew: Boolean(product.is_featured || product.new_arrival || product.isNew),
+  discountPercentage: product.discountPercentage,
+  createdAt: product.created_at || product.createdAt || '',
+  updatedAt: product.updated_at || product.updatedAt || '',
+  images: product.images || [],
+});
+
 export const productService = {
   getAll: async (): Promise<Product[]> => {
-    console.log('[ProductService] Fetching products from:', process.env.REACT_APP_API_URL || 'http://localhost:3003');
-    try {
-      const response = await apiClient.get('/products');
-      const apiResponse = response.data;
-      
-      // Transform API response to match frontend types
-      if (apiResponse.success && apiResponse.data?.products) {
-        console.log('[ProductService] Using wrapped response format');
-        return apiResponse.data.products.map((product: any) => {
-          return {
-            id: product.id,
-            name: product.name,
-            description: product.description,
-            price: parseFloat(product.price),
-            originalPrice: product.compare_price ? parseFloat(product.compare_price) : undefined,
-            imageUrl: product.image_url,
-            category: product.category,
-            brand: product.brand,
-            inventory: product.inventory_quantity || 0,
-            rating: product.rating || 4.5,
-            reviewCount: product.reviewCount || Math.floor(Math.random() * 50) + 10,
-            isNew: product.is_featured,
-            discountPercentage: product.discountPercentage,
-            createdAt: product.created_at,
-            updatedAt: product.updated_at,
-          };
-        });
-      }
-      
-      // Fallback for direct array response
-      console.log('[ProductService] Using fallback array format');
-      return Array.isArray(apiResponse) ? apiResponse.map((product: any) => ({
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        price: parseFloat(product.price),
-        originalPrice: product.originalPrice ? parseFloat(product.originalPrice) : undefined,
-        imageUrl: getImageUrl(product),
-        category: product.category || product.category_id,
-        brand: product.brand,
-        inventory: product.inventory_quantity || product.inventory || 0,
-        rating: product.rating,
-        reviewCount: product.reviewCount,
-        isNew: product.new_arrival,
-        discountPercentage: product.discountPercentage,
-        createdAt: product.created_at,
-        updatedAt: product.updated_at,
-      })) : [];
-    } catch (error: any) {
-      console.error('[ProductService] Error fetching products:', error);
-      if (error.response) {
-        console.error('[ProductService] Response error:', error.response.status, error.response.data);
-      }
-      throw error;
+    const response = await apiClient.get('/products');
+    const apiResponse = response.data;
+
+    if (apiResponse?.success && Array.isArray(apiResponse.data?.products)) {
+      return apiResponse.data.products.map(mapProduct);
     }
+
+    if (Array.isArray(apiResponse)) {
+      return apiResponse.map(mapProduct);
+    }
+
+    return [];
   },
 
   getById: async (id: string): Promise<Product> => {
-    try {
-      const response = await apiClient.get(`/products/${id}`);
-      const product = response.data.data || response.data;
-      
-      // Transform API response to match frontend types
-      return {
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        price: parseFloat(product.price),
-        originalPrice: product.originalPrice ? parseFloat(product.originalPrice) : undefined,
-        imageUrl: getImageUrl(product),
-        category: product.category || product.category_id,
-        brand: product.brand,
-        inventory: product.inventory_quantity || product.inventory || 0,
-        rating: product.rating,
-        reviewCount: product.reviewCount,
-        isNew: product.new_arrival,
-        discountPercentage: product.discountPercentage,
-        createdAt: product.created_at,
-        updatedAt: product.updated_at,
-        images: product.images || [],
-      };
-    } catch (error: any) {
-      console.error('[ProductService] Error fetching product:', error);
-      throw error;
-    }
+    const response = await apiClient.get(`/products/${id}`);
+    const product = response.data?.data || response.data;
+    return mapProduct(product);
   },
 
   getByCategory: async (category: string): Promise<Product[]> => {
-    const response = await apiClient.get(`/products?category=${category}`);
-    return response.data;
+    const response = await apiClient.get(`/products?category=${encodeURIComponent(category)}`);
+    const data = response.data?.data?.products || response.data;
+    return Array.isArray(data) ? data.map(mapProduct) : [];
   },
 
   search: async (query: string): Promise<Product[]> => {
-    const response = await apiClient.get(`/products/search?q=${query}`);
-    return response.data;
+    const response = await apiClient.get(`/products/search?q=${encodeURIComponent(query)}`);
+    const data = response.data?.data?.products || response.data;
+    return Array.isArray(data) ? data.map(mapProduct) : [];
   },
 };

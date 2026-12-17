@@ -1,84 +1,66 @@
 import React from 'react';
-import {
-  Skeleton,
-  Card,
-  CardContent,
-  Box,
-  Grid,
-} from '@mui/material';
 
 interface LoadingSkeletonProps {
   variant?: 'product' | 'list' | 'detail';
   count?: number;
 }
 
-const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
+export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
   variant = 'product',
   count = 1,
 }) => {
-  const renderProductSkeleton = () => (
-    <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Skeleton variant="rectangular" sx={{ pt: '100%' }} />
-      <CardContent sx={{ flexGrow: 1 }}>
-        <Skeleton variant="text" height={24} width="80%" sx={{ mb: 1 }} />
-        <Skeleton variant="text" height={16} width="60%" sx={{ mb: 2 }} />
-        <Skeleton variant="text" height={20} width="40%" />
-      </CardContent>
-    </Card>
-  );
-
-  const renderListSkeleton = () => (
-    <Card sx={{ display: 'flex', height: 200 }}>
-      <Skeleton variant="rectangular" width={200} height={200} />
-      <CardContent sx={{ flexGrow: 1 }}>
-        <Skeleton variant="text" height={24} width="60%" sx={{ mb: 1 }} />
-        <Skeleton variant="text" height={16} width="80%" sx={{ mb: 1 }} />
-        <Skeleton variant="text" height={16} width="70%" sx={{ mb: 2 }} />
-        <Skeleton variant="text" height={20} width="30%" />
-      </CardContent>
-    </Card>
-  );
-
-  const renderDetailSkeleton = () => (
-    <Grid container spacing={4}>
-      <Grid size={{ xs: 12, md: 6 }}>
-        <Skeleton variant="rectangular" sx={{ pt: '100%' }} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 6 }}>
-        <Skeleton variant="text" height={40} width="80%" sx={{ mb: 2 }} />
-        <Skeleton variant="text" height={24} width="60%" sx={{ mb: 2 }} />
-        <Skeleton variant="text" height={20} width="40%" sx={{ mb: 3 }} />
-        <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
-          <Skeleton variant="rectangular" width={120} height={40} />
-          <Skeleton variant="rectangular" width={120} height={40} />
-        </Box>
-        <Skeleton variant="text" height={16} width="90%" sx={{ mb: 1 }} />
-        <Skeleton variant="text" height={16} width="85%" sx={{ mb: 1 }} />
-        <Skeleton variant="text" height={16} width="80%" />
-      </Grid>
-    </Grid>
-  );
-
   if (variant === 'detail') {
-    return renderDetailSkeleton();
+    return (
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 animate-pulse">
+        <div className="h-[500px] rounded-3xl bg-slate-200 dark:bg-slate-800/80" />
+        <div className="space-y-4 py-4">
+          <div className="h-6 w-24 rounded-full bg-slate-200 dark:bg-slate-800/80" />
+          <div className="h-10 w-3/4 rounded-xl bg-slate-200 dark:bg-slate-800/80" />
+          <div className="h-6 w-1/3 rounded-xl bg-slate-200 dark:bg-slate-800/80" />
+          <div className="h-24 w-full rounded-xl bg-slate-200 dark:bg-slate-800/80" />
+          <div className="h-12 w-full rounded-xl bg-slate-200 dark:bg-slate-800/80" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <Grid container spacing={3}>
-      {Array.from({ length: count }).map((_, index) => (
-        <Grid
-          size={{
-            xs: 12,
-            sm: variant === 'list' ? 12 : 6,
-            md: variant === 'list' ? 12 : 4,
-            lg: variant === 'list' ? 12 : 3,
-          }}
-          key={index}
-        >
-          {variant === 'list' ? renderListSkeleton() : renderProductSkeleton()}
-        </Grid>
-      ))}
-    </Grid>
+    <div
+      className={`grid gap-6 ${
+        variant === 'list'
+          ? 'grid-cols-1'
+          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+      }`}
+    >
+      {Array.from({ length: count }).map((_, index) =>
+        variant === 'list' ? (
+          <div
+            key={index}
+            className="flex h-48 overflow-hidden rounded-2xl border border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-slate-900/60 animate-pulse"
+          >
+            <div className="w-52 bg-slate-200 dark:bg-slate-800" />
+            <div className="flex-1 p-5 space-y-3">
+              <div className="h-5 w-1/2 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-1/4 rounded bg-slate-200 dark:bg-slate-800" />
+            </div>
+          </div>
+        ) : (
+          <div
+            key={index}
+            className="overflow-hidden rounded-2xl border border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-slate-900/60 animate-pulse"
+          >
+            <div className="h-64 bg-slate-200 dark:bg-slate-800" />
+            <div className="p-5 space-y-3">
+              <div className="h-4 w-20 rounded-full bg-slate-200 dark:bg-slate-800" />
+              <div className="h-5 w-4/5 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-3/5 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-9 w-full rounded-xl bg-slate-200 dark:bg-slate-800" />
+            </div>
+          </div>
+        )
+      )}
+    </div>
   );
 };
 
