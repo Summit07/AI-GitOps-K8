@@ -3,9 +3,9 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-RUN npm install --production=false
+# Copy package file
+COPY package.json ./
+RUN npm install --include=dev --legacy-peer-deps
 
 # Copy source code
 COPY . .
